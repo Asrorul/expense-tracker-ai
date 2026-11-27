@@ -1,5 +1,24 @@
-node_modules/
+# Environment variables and credentials
 .env
-.clasprc.json
+.env.*
+!.env.example
+credentials.json
+secrets.json
+
+# Google Apps Script configuration
 .clasp.json
+.clasprc.json
+
+# Dependencies
+node_modules/
+
+# Test outputs
 coverage/
+test-results/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
