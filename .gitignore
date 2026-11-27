@@ -8,6 +8,8 @@ secrets.json
 # Google Apps Script configuration
 .clasp.json
 .clasprc.json
+.clasp-backup/
+client_secret*.json
 
 # Dependencies
 node_modules/

@@ -4,6 +4,7 @@ Specification v1.0 — implementation baseline, not deployed.
 Personal Telegram expense tracker: Indonesian/English/mixed input, adaptive replies, automatic save, IDR only, Asia/Jakarta, expenses only. Payment methods deferred. Target zero recurring cost within verified free quotas.
 
 ## Documents
+- [Milestone 1 setup and live verification](docs/MILESTONE_1.md)
 - [PRD](docs/PRD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)

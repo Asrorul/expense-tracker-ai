@@ -1,0 +1,12 @@
+{
+  "name": "expense-tracker-ai",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "clasp": "clasp"
+  },
+  "devDependencies": {
+    "@google/clasp": "3.4.1"
+  }
+}

@@ -8,4 +8,6 @@ Use ScriptLock for short read/check/write critical sections; do not hold lock du
 ## Modules
 main.js (doPost), config.js, router.js, telegram.js, gemini.js, validator.js, storage.js, transaction.js, summary.js, state.js. Use clasp for local source management, Node-compatible pure functions for unit tests, Apps Script integration tests for deployment.
 ## Security/privacy
+Milestone 1 uses the existing property name `TELEGRAM_BOT_TOKEN` and the planned `ALLOWED_TELEGRAM_USER_ID` in place of the shorter names below. It also requires `ALLOWED_CHAT_ID` and a separate 32-byte random hex `WEBHOOK_SECRET`. The owner-only setup procedure uses `WEB_APP_URL` for the bare deployment URL.
+
 Script Properties: BOT_TOKEN, GEMINI_API_KEY, SPREADSHEET_ID, ALLOWED_USER_ID, ALLOWED_CHAT_ID, WEBHOOK_SECRET, GEMINI_MODEL. Restrict script editors and sheet sharing. Treat all messages/model output as untrusted. Send only current input, necessary draft, category list and date context to model; never send financial history for summaries. Escape spreadsheet formula-like text and Telegram formatting. Verify current Gemini free-tier data-use terms; use dummy data until accepted. Telegram bot chats are not end-to-end encrypted. Do not send account numbers or credentials.
