@@ -1,12 +1,12 @@
 function extractExpenses_(text, seconds) {
   try {
     const properties = PropertiesService.getScriptProperties();
-    const key = properties.getProperty('GEMINI_API_KEY');
-    const model = properties.getProperty('GEMINI_MODEL');
-    if (!key || !model || !/^(?:models\/)?[A-Za-z0-9_-]+$/.test(model)) throw new Error();
+    const key = (properties.getProperty('GEMINI_API_KEY') || '').trim();
+    const model = (properties.getProperty('GEMINI_MODEL') || '').trim().replace(/^models\//, '');
+    if (!key || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(model)) throw new Error();
     const response = UrlFetchApp.fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/'
-        + model.replace(/^models\//, '') + ':generateContent',
+        + model + ':generateContent',
       {
         method: 'post', contentType: 'application/json',
         headers: { 'x-goog-api-key': key }, muteHttpExceptions: true, followRedirects: false,
@@ -37,5 +37,15 @@ function extractExpenses_(text, seconds) {
     return JSON.parse(raw);
   } catch {
     throw new Error('Expense extraction unavailable');
+  }
+}
+
+// Owner-run diagnostic. Uses dummy input and does not write to Sheets.
+function testExpenseExtraction() {
+  try {
+    extractExpenses_('kemarin\n10rb jajan\n23rb makan siang', Math.floor(Date.now() / 1000));
+    console.log('Gemini returned a parseable response.');
+  } catch {
+    console.log('Gemini extraction failed.');
   }
 }

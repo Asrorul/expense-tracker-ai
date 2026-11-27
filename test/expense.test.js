@@ -25,7 +25,7 @@ function fixture(proposal = expected) {
   const settings = {
     TELEGRAM_BOT_TOKEN: '123:fake', ALLOWED_TELEGRAM_USER_ID: '42',
     ALLOWED_CHAT_ID: '42', WEBHOOK_SECRET: 'a'.repeat(64),
-    GEMINI_API_KEY: 'fake', GEMINI_MODEL: 'fake-model', SPREADSHEET_ID: 'fake'
+    GEMINI_API_KEY: ' fake ', GEMINI_MODEL: ' models/gemini-3.1-flash-lite ', SPREADSHEET_ID: 'fake'
   };
   const sheet = name => ({
     getLastRow: () => book.get(name).length,
@@ -67,6 +67,7 @@ function fixture(proposal = expected) {
       let body;
       if (url.includes('generativelanguage.googleapis.com')) {
         controls.modelCalls++;
+        assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent');
         assert.equal(options.headers['x-goog-api-key'], 'fake');
         body = { candidates: [{ finishReason: 'STOP', content: {
           parts: [{ text: JSON.stringify(proposal) }]
