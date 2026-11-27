@@ -1,0 +1,2 @@
+# Agent instructions
+Read README and docs before coding. Follow v1.0 scope; ask before changing confirmed decisions. Keep model adapter separate from deterministic business logic. No secrets or real financial records in repository, fixtures or logs. Implement and test one vertical slice first. Never report tests as passed unless executed. Update specs when approved behavior changes. Prefer small reviewable changes. Do not deploy or enable billing without user approval.
