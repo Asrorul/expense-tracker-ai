@@ -3,3 +3,6 @@
 !config.js
 !main.js
 !telegram.js
+!expense.js
+!gemini.js
+!storage.js

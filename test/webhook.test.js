@@ -43,8 +43,8 @@ function fixture(overrides = {}, respond = () => [200, '{"ok":true}']) {
   return { post: context.doPost, calls, warnings };
 }
 
-function event(body = JSON.stringify(update), pathInfo = secret) {
-  return { pathInfo, postData: { contents: body } };
+function event(body = JSON.stringify(update)) {
+  return { parameters: { hook: [secret] }, postData: { contents: body } };
 }
 
 for (const [command, text] of [
@@ -86,10 +86,14 @@ for (const [name, body] of [
   });
 }
 
-test('wrong or missing path does not read the request body', () => {
+test('invalid query credentials and legacy paths do not read the request body', () => {
   const { post, calls, warnings } = fixture();
-  for (const pathInfo of [undefined, 'b'.repeat(64), secret + '/']) {
-    assert.equal(post({ pathInfo, get postData() { throw new Error(); } }), 'OK');
+  for (const request of [
+    {}, { pathInfo: secret }, { parameters: { hook: ['b'.repeat(64)] } },
+    { parameters: { hook: [secret, secret] } },
+    { pathInfo: 'extra', parameters: { hook: [secret] } }
+  ]) {
+    assert.equal(post({ ...request, get postData() { throw new Error(); } }), 'OK');
   }
   assert.equal(calls.length, 0);
   assert.equal(warnings.length, 0);

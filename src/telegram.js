@@ -24,7 +24,7 @@ function registerTelegramWebhook_() {
     throw new Error('Invalid WEB_APP_URL');
   }
   if (telegramRequest_(config.token, 'setWebhook', {
-    url: url + '/' + config.secret,
+    url: webhookUrl_(url, config.secret),
     allowed_updates: ['message'],
     max_connections: 1
   }) !== true) throw new Error('Telegram webhook registration failed');
@@ -35,9 +35,22 @@ function checkTelegramWebhook_() {
   const url = PropertiesService.getScriptProperties().getProperty('WEB_APP_URL');
   const info = telegramRequest_(config.token, 'getWebhookInfo', {});
   console.log(JSON.stringify({
-    matchesDeployment: Boolean(url) && info.url === url + '/' + config.secret,
+    matchesDeployment: Boolean(url) && info.url === webhookUrl_(url, config.secret),
     pendingUpdates: info.pending_update_count,
     lastDeliveryErrorAt: info.last_error_date || null,
+    lastDeliveryHttpStatus: (info.last_error_message || '').match(/\b[45]\d{2}\b/)?.[0] || null,
     reportedRedirect: /redirect|\b30[1278]\b/i.test(info.last_error_message || '')
   }));
+}
+
+function webhookUrl_(url, secret) {
+  return url + '?hook=' + encodeURIComponent(secret);
+}
+
+function registerTelegramWebhook() {
+  registerTelegramWebhook_();
+}
+
+function checkTelegramWebhook() {
+  checkTelegramWebhook_();
 }

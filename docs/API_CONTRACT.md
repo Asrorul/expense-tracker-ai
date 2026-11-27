@@ -1,9 +1,15 @@
 # Interface contract
 ## Milestone 1 connectivity check
-Authenticate the secret path and both private-chat identifiers before routing. The only supported commands in this milestone are exact `/start` and `/ping` (surrounding whitespace is ignored). Their replies are sent separately via Telegram `sendMessage`. The web handler always returns a fixed acknowledgment, including for rejected updates and send failures. A replay can repeat a reply. Full expense handling and durable replay recovery are later work.
+Authenticate a single `hook` query parameter on the bare `/exec` endpoint and both private-chat identifiers before routing. The only supported commands in this milestone are exact `/start` and `/ping` (surrounding whitespace is ignored). Their replies are sent separately via Telegram `sendMessage`. The web handler always returns a fixed acknowledgment, including for rejected updates and send failures. A replay can repeat a reply. Full expense handling and durable replay recovery are later work.
 
 ## Inbound
-Telegram update with update_id and message.from.id, message.chat.id/type, message.text, message.date (Unix seconds). Only authorized private text messages accepted. Ignore unsupported update types. Validate webhook path secret before parsing. Explicit commands /start /help /undo /cancel /summary bypass model; /summary defaults today.
+Telegram update with update_id and message.from.id, message.chat.id/type, message.text, message.date (Unix seconds). Only authorized private text messages accepted. Ignore unsupported update types. Validate the webhook query secret before parsing. Explicit commands /start /help /undo /cancel /summary bypass model; /summary defaults today.
+
+## Expense recording preview
+
+The first recording slice accepts one amount and one plain description per item, with one item per line or a comma followed by whitespace. An optional first line of `kemarin`, `yesterday`, `hari ini`, or `today` applies to the entire batch. The backend checks Gemini's proposed rows against the supported source format and confirms only after verifying the active batch in Sheets. Unsupported formats may be ignored in this preview. Draft clarification, explicit dates, undo, summaries, and durable update/reply handling are not enabled by this slice.
+
+Before live testing, verify the configured Gemini model and its data-use terms, confirm the deployment account can open the private dummy spreadsheet, and authorize the new Sheets scope. Use a dummy Telegram message and check that the `Batches` row is active, the matching `Transactions` rows have the expected Jakarta date and integer amounts, and the reply total matches. The preview initializes the two tabs if missing. Keep real expense data out of testing.
 ## LLM adapter
 Input: current message, originating local date, active category IDs, optional pending draft, locale. Output strict JSON object:
 ```json
