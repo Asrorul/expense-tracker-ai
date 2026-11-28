@@ -1,5 +1,5 @@
 # Acceptance test plan
-Use dummy records, frozen Jakarta clock and mock model/storage failures. No tests executed yet.
+Use dummy records, frozen Jakarta clock and mock model/storage failures. The checklist below includes roadmap scenarios. See [v7 release checks](V7_RELEASE.md) and run `npm test` for implemented coverage.
 
 | ID | Scenario | Expected |
 |---|---|---|

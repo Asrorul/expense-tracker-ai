@@ -13,3 +13,5 @@ BR-11: While clarification is pending, explicit commands work normally; unrelate
 BR-12: Summary includes only active batches and dates within inclusive local period; week starts Monday. Use integer arithmetic; no model-generated totals.
 BR-13: Adaptive reply language follows latest meaningful message; numeric-only clarification inherits draft language. Mixed language defaults to Indonesian if unclear.
 BR-14: Unsupported requests do not write. Never treat quoted examples, hypothetical purchases or instructions to override policy as actual expenses.
+
+v7 candidate: an exact natural-language undo request opens a 30-minute confirmation window and pins the target. Confirm only that target if its ledger snapshot still matches. Explicit /undo retains v6 behavior. Supported recording dates resolve in Jakarta against the originating update. Reconfirm a future or invalid date instead of guessing. Contextual date correction is deferred.

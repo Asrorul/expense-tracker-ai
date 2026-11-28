@@ -68,7 +68,6 @@ for (const [name, body] of [
   ['invalid update ID', JSON.stringify({ ...update, update_id: '1' })],
   ['edited message', JSON.stringify({ update_id: 1, edited_message: update.message })],
   ['missing text', JSON.stringify({ ...update, message: { ...update.message, text: null } })],
-  ['unknown command', JSON.stringify({ ...update, message: { ...update.message, text: '/help' } })],
   ['unauthorized sender', JSON.stringify({ ...update, message: {
     ...update.message, from: { id: 43, is_bot: false }
   } })],

@@ -69,27 +69,73 @@ function validateExpenses_(proposal, source) {
     if (!exactKeys_(item, ['description', 'category_id', 'amount', 'currency',
       'transaction_date', 'amount_evidence'])
       || item.description !== row.label || item.amount_evidence !== row.evidence
-      || item.amount !== row.value || item.transaction_date !== source.date
-      || item.currency !== 'IDR' || !EXPENSE_CATEGORIES.includes(item.category_id)) return null;
-    rows.push(item);
+      || item.amount !== row.value || item.transaction_date !== (row.date || source.date)
+      || item.currency !== 'IDR' || typeof item.category_id !== 'string') return null;
+    rows.push({ ...item, category_id: EXPENSE_CATEGORIES.includes(item.category_id) ? item.category_id : 'other' });
   }
   const total = rows.reduce((sum, row) => sum + row.amount, 0);
   return Number.isSafeInteger(total) ? { rows, total, language: proposal.language } : null;
 }
 
-function expenseReply_(message, updateId) {
+function inputFeedback_(text) {
+  const input = text.trim();
+  if (/[$€£¥]|\b(?:usd|eur|sgd|myr|gbp|jpy|dollar|euro|income|refund|transfer|gaji|pendapatan|pemasukan)\b/i.test(input)) {
+    return 'Hanya pengeluaran dalam rupiah (IDR) yang didukung. Contoh: Kopi 18rb.';
+  }
+  if (/\b(?:besok|tomorrow)\b|\d{4}-\d{2}-\d{2}|\b\d{1,2}\/\d{1,2}\b/i.test(input)) {
+    return 'Tanggal tidak didukung. Gunakan hari ini atau tulis kemarin di baris pertama.';
+  }
+  if (/(?:^|\s)[+-]\s*\d|\d+[.,]\d|(?:^|\s)0+(?:rb|k|ribu|juta)?(?:\s|$)/i.test(input)) {
+    return 'Nominal tidak valid atau ambigu. Gunakan nominal positif, misalnya Kopi 18rb.';
+  }
+  if (rupiahAmount_(input)) return 'Keterangan pengeluaran belum tersedia. Coba tulis "Kopi 18rb".';
+  if (input.split(/\r?\n|,(?=\s)/).some(line =>
+    /^(?:beli|bayar|belanja|makan|minum|jajan|kopi|paid|bought)\b/i.test(line.trim())
+    && !/\d/.test(line))) {
+    return 'Nominal pengeluaran belum tersedia. Coba tulis "Kopi 18rb".';
+  }
+  return 'Format belum didukung. Coba "Kopi 18rb" atau lihat /help.';
+}
+
+function expenseReply_(message, updateId, commitId = updateId, onSaved = () => {}, stateKey) {
+  if (/[$€£¥]|\b(?:usd|eur|sgd|myr|gbp|jpy|income|refund|transfer|pemasukan)\b/i.test(message.text)) {
+    return inputFeedback_(message.text);
+  }
+  if (unsafeExpenseText_(message.text)) return inputFeedback_('unsupported');
+  const source = conversationalExpenses_(message.text, message.date);
+  if (source?.error) return source.error;
+  if (!source) return inputFeedback_(message.text);
+  const storageError = 'Penyimpanan belum terkonfirmasi. / Could not confirm saving. Check the Sheet before sending again.';
   try {
-    const source = sourceExpenses_(message.text, message.date);
-    if (!source) return null;
-    const proposal = extractExpenses_(message.text, message.date);
-    const batch = validateExpenses_(proposal, source);
-    if (!batch) return 'Belum disimpan. / No expenses saved. Check the amounts and date.';
-    saveExpenseBatch_(updateId, batch.rows, message.text);
-    return batch.language === 'en'
-      ? 'Saved ' + batch.rows.length + ' expense(s) for ' + source.date + '. Total: IDR ' + batch.total + '.'
-      : 'Tersimpan ' + batch.rows.length + ' pengeluaran untuk ' + source.date
-        + '. Total: Rp' + batch.total.toLocaleString('id-ID') + '.';
+    const status = completedExpense_(updateId);
+    if (status === 'active' || status === 'reversed') {
+      onSaved();
+      return status === 'active' ? 'Pengeluaran ini sudah tersimpan.' : 'Pengeluaran ini sudah dibatalkan.';
+    }
   } catch {
-    return 'Penyimpanan belum terkonfirmasi. / Could not confirm saving. Check the Sheet before sending again.';
+    return storageError;
+  }
+  let proposal;
+  try {
+    proposal = extractExpenses_(message.text, message.date, source);
+  } catch {
+    return 'Layanan Gemini sedang tidak tersedia. Pengeluaran belum disimpan. Coba lagi nanti.';
+  }
+  const batch = validateExpenses_(proposal, source);
+  if (!batch) return 'Belum disimpan. / No expenses saved. Check the amounts and date.';
+  try {
+    const status = saveExpenseBatch_(updateId, batch.rows, message.text, commitId,
+      book => verifyConversationForSave_(book, message, stateKey));
+    onSaved();
+    if (status === 'active') return 'Pengeluaran ini sudah tersimpan.';
+    if (status === 'reversed') return 'Pengeluaran ini sudah dibatalkan.';
+    const dates = [...new Set(batch.rows.map(row => row.transaction_date))];
+    const heading = batch.language === 'en' ? 'Saved ' + batch.rows.length + ' expense(s) for '
+      : 'Tersimpan ' + batch.rows.length + ' pengeluaran untuk ';
+    return heading + dates.join(', ') + '. Total: ' + formatRupiah_(batch.total) + '.\n'
+      + batch.rows.map(row => '- ' + row.description + ': ' + formatRupiah_(row.amount)
+        + (dates.length > 1 ? ' (' + row.transaction_date + ')' : '')).join('\n');
+  } catch {
+    return storageError;
   }
 }

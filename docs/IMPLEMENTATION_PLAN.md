@@ -1,4 +1,6 @@
 # Implementation plan
+The [v7 release candidate](V7_RELEASE.md) records the incremental conversational changes and the deferred correction design. The roadmap below describes the original v1.0 plan.
+
 1. Infrastructure spike: verify current Gemini model/free quotas/privacy; create private test Sheet and bot; verify webhook path, delivery and retries using dummy data. Decide fallback if needed.
 2. Initialize repo, clasp, config, schema initializer and test fixtures. Set secrets outside source.
 3. Vertical slice: authorized message -> Gemini -> validator -> batch persistence -> confirmation. Test single expense and replay.

@@ -7,9 +7,13 @@ batch_id (unique), origin_update_id, commit_update_id, expected_count, status (p
 ## Categories
 category_id, name, description, active. Seed:
 food | Food & Beverage; transport | Transportation; housing | Housing & Utilities; household | Household; health | Health; shopping | Shopping; entertainment | Entertainment; education | Education; family | Family & Social; charity | Charity; other | Other.
+## UndoRequests (v6)
+Created on first undo. Headers: update_id, batch_id, reversed_at, transaction_count, total, status. Keys are text `undo-<Telegram update ID>`. A pending entry pins the target and reversal timestamp before writing batch metadata. A completed entry also records an empty undo (blank batch ID, zero total and count). Keep the journal with the ledger to preserve replay protection. Existing Transactions and Batches headers are unchanged.
 ## Settings
 key, value: schema_version=1, currency=IDR, timezone=Asia/Jakarta, language=adaptive, week_start=Monday. No secrets.
 ## MessageLogs
 update_id (unique), status (processing/completed/failed), lease_until, batch_id, outcome, reply_text, reply_status, created_at, updated_at, error_code. Do not log raw API responses or secrets.
 ## PendingState
 chat_id, origin_update_id, draft_json, original_text, language, expires_at, updated_at. One pending draft per authorized chat. Expire after 30 minutes; /cancel clears. Draft not a financial record.
+
+The v7 candidate uses an additive `ConversationEvents` tab in place of the planned PendingState tab. Headers: update_id, chat_id, user_id, status, expires_at, draft_json. The last row per user and chat represents current state. Event keys use `state-<Telegram update ID>` and remain for replay detection. Payloads hold draft clauses, the original Telegram timestamp and originating update ID, or a pinned undo target and its expected snapshot. The payload is cleared after transition or completion where possible. Pending prompts expire after 30 minutes. A transition already accepted for commit can be recovered using its original operation ID.

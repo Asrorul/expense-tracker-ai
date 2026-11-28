@@ -1,4 +1,4 @@
-function extractExpenses_(text, seconds) {
+function extractExpenses_(text, seconds, source) {
   try {
     const properties = PropertiesService.getScriptProperties();
     const key = (properties.getProperty('GEMINI_API_KEY') || '').trim();
@@ -18,12 +18,13 @@ function extractExpenses_(text, seconds) {
             'requires_clarification, clarification_question. Use record_expense only for a complete batch.',
             'For each transaction return description, category_id, amount, currency, transaction_date, amount_evidence.',
             'Keep items in source order. Copy the description and amount span verbatim without outer whitespace.',
+            'If supplied, use evidence rows for exact descriptions, amounts and dates. Independently reject non-expense intent.',
             'Pick a supplied category or other. Use the supplied Jakarta date for relative dates.',
             'If unsure use intent unknown and an empty transactions array.'
           ].join(' ') }] },
           contents: [{ parts: [{ text: JSON.stringify({
             message: text, today: jakartaDate_(seconds), yesterday: jakartaDate_(seconds, -1),
-            categories: EXPENSE_CATEGORIES
+            categories: EXPENSE_CATEGORIES, evidence: source?.rows
           }) }] }],
           generationConfig: { responseMimeType: 'application/json' }
         })

@@ -6,3 +6,6 @@
 !expense.js
 !gemini.js
 !storage.js
+!report.js
+!conversation.js
+!state.js
