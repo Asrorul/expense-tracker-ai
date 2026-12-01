@@ -57,7 +57,7 @@ function withExpenseBook_(operation) {
   }
 }
 
-function readLedger_(book) {
+function readLedger_(book, includeDescriptions = false) {
   const batches = expenseTable_(book, 'Batches', BATCH_HEADERS, false);
   const groups = new Map();
   const seen = new Map();
@@ -93,6 +93,7 @@ function readLedger_(book) {
       amount: ledgerInteger_(row.amount),
       category: row.category_id,
       id: row.transaction_id,
+      ...(includeDescriptions ? { description: String(row.description ?? '') } : {}),
       valid: row.type === 'expense' && row.currency === 'IDR'
     }));
     const rowIds = new Set(rows.map(row => row.id));

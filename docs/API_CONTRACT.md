@@ -5,6 +5,8 @@ Authenticate a single `hook` query parameter on the bare `/exec` endpoint and bo
 ## Inbound
 Telegram update with update_id and message.from.id, message.chat.id/type, message.text, message.date (Unix seconds). Only authorized private text messages accepted. Ignore unsupported update types. Validate the webhook query secret before parsing. In v6, commands bypass Gemini and /summary defaults to the originating Jakarta month. See [v6 command syntax](V6_RELEASE.md).
 
+v8.1 adds /summary salary [previous|YYYY-MM|YYYY-MM-DD], /summary START END, and /settings [payday [DD]]. START and END are inclusive ISO dates. Settings changes require a bound confirmation; supported spoken report and settings phrases bypass Gemini. See [v8.1 examples](V8_1_REPORTING.md).
+
 ## Expense recording preview
 
 The recording slice accepts one amount and one plain description per item, with one item per line or a comma followed by whitespace. An optional first line of `kemarin`, `yesterday`, `hari ini`, or `today` applies to the entire batch. The backend checks Gemini's proposed rows against the supported source format and confirms only after verifying the active batch in Sheets. v6 replies with guidance for unsupported input. Draft clarification, explicit dates, and general durable reply handling remain future work.

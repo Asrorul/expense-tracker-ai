@@ -7,7 +7,8 @@ function doPost(event) {
       const update = parseTelegramUpdate_(event.postData?.contents);
       if (update && String(update.from.id) === config.userId
           && String(update.chat.id) === config.chatId) {
-        const reply = commandReply_(update) || conversationalReport_(update) || conversationExpenseReply_(update);
+        const reply = (typeof settingsReply_ === 'function' && settingsReply_(update))
+          || commandReply_(update) || conversationalReport_(update) || conversationExpenseReply_(update);
         if (reply) telegramRequest_(config.token, 'sendMessage', {
           chat_id: update.chat.id,
           text: reply
@@ -62,6 +63,9 @@ function commandReply_(message) {
       '/summary atau /summary month — bulan ini',
       '/summary today, /summary yesterday, /summary week',
       '/summary 2026-11 — laporan bulan tertentu (YYYY-MM)',
+      '/summary salary [previous | YYYY-MM | YYYY-MM-DD] — siklus gajian',
+      '/summary 2026-11-25 2026-12-05 — rentang tanggal',
+      '/settings payday 28 — jadwalkan perubahan dengan konfirmasi',
       '/undo — batalkan batch terakhir yang tersimpan.',
       'Atau tulis "batalkan pengeluaran terakhir" dan konfirmasi batch yang ditampilkan.',
       '/cancel — batalkan draft. Koreksi transaksi tersimpan lewat chat belum didukung.'
@@ -80,7 +84,9 @@ function commandReply_(message) {
     }
   }
   if (/^\/summary(?:\s|$)/.test(text)) {
-    const period = reportPeriod_(text.slice('/summary'.length).trim().toLowerCase(), message.date);
+    const argument = text.slice('/summary'.length).trim().toLowerCase();
+    if (/^salary(?:\s|$)|^\d{4}-\d{2}-\d{2}\s/.test(argument)) return flexibleReport_(argument, message.date);
+    const period = reportPeriod_(argument, message.date);
     if (!period) return 'Periode tidak valid. Gunakan /summary today, yesterday, week, month, atau /summary 2026-11.';
     try {
       return reportReply_(period, withExpenseBook_(readLedger_));
@@ -99,6 +105,13 @@ function conversationExpenseReply_(message) {
     const source = unsafeExpenseText_(message.text) ? null : conversationalExpenses_(message.text, message.date);
     const state = conversationTransition_(message, source);
     if (state?.reply) return state.reply;
+    if (state?.kind === 'payday_ready') {
+      const effective = withExpenseBook_(book => savePayday_(book, state.ready,
+        'telegram-' + state.ready.commit, 'telegram', jakartaDate_(Date.now() / 1000)));
+      finishConversation_(message, state.key);
+      return effective ? 'Pengaturan tersimpan. Payday baru berlaku mulai ' + effective + '.'
+        : 'Pengaturan atau periode berubah. Ajukan perubahan kembali.';
+    }
     if (state?.kind === 'undo_ready') {
       const outcome = undoExpenseBatch_(state.ready.commit, state.ready);
       finishConversation_(message, state.key);

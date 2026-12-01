@@ -6,6 +6,10 @@ Test Telegram webhook delivery to the deployed /exec URL, including redirects, r
 ## Persistence and concurrency
 Use ScriptLock for short read/check/write critical sections; do not hold lock during Gemini calls. Claim each update in MessageLogs with a processing lease; duplicate in-flight updates do not start another write. Use deterministic batch ID from originating update and deterministic transaction IDs from batch + index. Recheck IDs before writes; write contiguous rows in one setValues call. Sheets is not an ACID database: stage rows as pending, verify expected IDs/count, then mark batch committed in Batches. Summaries only include committed active batches. Recover incomplete batches on retry, reconcile existing IDs, never append duplicates. Store operation outcome before sending reply; retry delivery without repeating mutation. Exactly-once reply delivery is not guaranteed.
 ## Modules
+v8.1 uses `payday.js` for shared reporting periods and an append-only settings history. Telegram confirmation and the owner-operated spreadsheet action share the same locked persistence service. The renderer reads the ledger and settings in a single locked snapshot. See [v8.1 setup](V8_1_REPORTING.md).
+
+v8 dashboard rendering uses the same validated ledger snapshot and period filtering as Telegram reporting. An owner-installed edit trigger handles dashboard controls, with a periodic trigger for ledger changes. The renderer writes only derived tabs and does not call Gemini.
+
 v7 adds `conversation.js` for deterministic evidence, dates and report routing, and `state.js` for locked conversational transitions. `report.js` calculates reports from the validated ledger. The model adapter receives only recording input and its evidence. Confirmed undo uses the v6 journal with a pinned target and validates it under the mutation lock.
 
 main.js (doPost), config.js, router.js, telegram.js, gemini.js, validator.js, storage.js, transaction.js, summary.js, state.js. Use clasp for local source management, Node-compatible pure functions for unit tests, Apps Script integration tests for deployment.

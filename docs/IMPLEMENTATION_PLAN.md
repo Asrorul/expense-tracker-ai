@@ -1,4 +1,6 @@
 # Implementation plan
+The v8.1 implementation adds settings history, period resolution, Telegram routing and dashboard controls incrementally over the existing ledger. Use the [v8.1 rollout checklist](V8_1_REPORTING.md) for integration and migration checks.
+
 The [v7 release candidate](V7_RELEASE.md) records the incremental conversational changes and the deferred correction design. The roadmap below describes the original v1.0 plan.
 
 1. Infrastructure spike: verify current Gemini model/free quotas/privacy; create private test Sheet and bot; verify webhook path, delivery and retries using dummy data. Decide fallback if needed.

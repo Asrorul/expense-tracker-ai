@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const { test } = require('node:test');
 const vm = require('node:vm');
 
-const source = ['config', 'main', 'telegram', 'expense', 'gemini', 'storage', 'report', 'conversation', 'state']
+const source = ['config', 'main', 'telegram', 'expense', 'gemini', 'storage', 'report', 'conversation', 'state', 'payday']
   .map(name => readFileSync(join(__dirname, '../src', name + '.js'), 'utf8')).join('\n');
 const example = 'kemarin\n10rb jajan\n23rb makan siang';
 const seconds = Date.parse('2026-11-27T18:00:00Z') / 1000;
@@ -28,6 +28,10 @@ function fixture(proposal = expected) {
     GEMINI_API_KEY: ' fake ', GEMINI_MODEL: ' models/gemini-3.1-flash-lite ', SPREADSHEET_ID: 'fake'
   };
   const sheet = name => ({
+    protect() {
+      return { setDescription() { return this; }, addEditor() {}, getEditors: () => [],
+        removeEditors() {}, canDomainEdit: () => false };
+    },
     getLastRow: () => book.get(name).length,
     getLastColumn: () => book.get(name)[0]?.length || 0,
     getRange(row, column, height = 1, width = 1) {
@@ -47,6 +51,10 @@ function fixture(proposal = expected) {
               controls.interruptUndo = false;
               throw new Error('interrupted reversal');
             }
+            if (name === 'PaydayHistory' && row > 1 && controls.interruptSetting) {
+              controls.interruptSetting = false;
+              throw new Error('interrupted after append');
+            }
             if (name === 'Transactions' && row > 1 && controls.interruptWrite) {
               controls.interruptWrite = false;
               throw new Error('interrupted');
@@ -59,6 +67,8 @@ function fixture(proposal = expected) {
     }
   });
   const context = vm.createContext({
+    Date: class extends Date { static now() { return seconds * 1000; } },
+    Session: { getEffectiveUser: () => ({}) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: key => settings[key] }) },
     LockService: { getScriptLock: () => ({
       tryLock() {
@@ -115,6 +125,78 @@ test('records both yesterday expenses in Jakarta and replay adds no rows', () =>
   assert.equal(app.book.get('Batches')[1][4], 'active');
   app.post();
   assert.equal(app.book.get('Transactions').length, 3);
+});
+
+test('an interrupted settings write can be recovered by replaying the same confirmation', () => {
+  const app = fixture();
+  app.post('/settings payday 28', 42, 74);
+  app.controls.interruptSetting = true;
+  app.post('yes', 42, 75);
+  assert.match(last(app), /belum terkonfirmasi/);
+  app.post('yes', 42, 75);
+  assert.match(last(app), /Pengaturan tersimpan/);
+  assert.equal(app.book.get('PaydayHistory').length, 2);
+});
+
+test('Telegram payday confirms once, schedules rather than replacing the current cycle, and blocks another change', () => {
+  const app = fixture();
+  app.post('/settings');
+  assert.match(last(app), /Tanggal gajian: 25/);
+  app.post('/settings payday 31', 42, 74);
+  assert.match(last(app), /Mulai: 2026-11-30/);
+  assert.equal(app.book.has('PaydayHistory'), false);
+  app.post('Iya', 42, 75);
+  assert.match(last(app), /Pengaturan tersimpan/);
+  app.post('Iya', 42, 75);
+  assert.equal(app.book.get('PaydayHistory').length, 2);
+  app.post('Change my payday to the 28th', 42, 76);
+  assert.match(last(app), /dijadwalkan/);
+  app.post('/summary salary');
+  assert.match(last(app), /2026-11-25 – 2026-11-29/);
+  app.post('/summary salary 2026-11', 42, 77, Date.parse('2026-12-05T00:00Z') / 1000);
+  assert.match(last(app), /2026-11-25, 2026-11-30/);
+  assert.equal(app.controls.modelCalls, 0);
+  assert.equal(app.book.has('Transactions'), false);
+});
+
+test('custom dates, salary queries, and recap reconcile with the same ledger', () => {
+  const app = fixture();
+  app.post();
+  for (const input of ['/summary 2026-11-25 2026-11-28', '/summary salary',
+    'Rekap pengeluaran bulan ini', 'Recap bulan ini', 'Rekap sejak gajian',
+    'Berapa habis buat makan sejak gajian?', 'Pengeluaran dari tanggal 25 sampai sekarang',
+    'Rekap pengeluaran 25 November sampai 28 November', 'Show expenses from November 25 to November 28',
+    'Berapa pengeluaran dari 1 sampai 28 November?']) {
+    app.post(input);
+    assert.match(last(app), /Total: Rp33\.000/, input);
+  }
+  for (const input of ['recap periode ini', 'Total pengeluaranku periode gajian sekarang', 'rekap bulan ini']) {
+    app.post(input);
+    const start = input.includes('bulan') ? '01' : '25';
+    assert.match(last(app), new RegExp('Periode: 2026-11-' + start), input);
+  }
+  app.post('/summary 2026-11-25 2026-11-29');
+  assert.match(last(app), /Periode tidak valid/);
+  assert.equal(app.controls.modelCalls, 1);
+});
+
+test('setting cancellation, expiry, and competing spreadsheet changes do not write a second setting', () => {
+  const app = fixture();
+  app.post('/settings payday 28', 42, 74);
+  app.post('/cancel', 42, 75);
+  assert.equal(app.book.has('PaydayHistory'), false);
+  app.post('/settings payday 28', 42, 76);
+  app.book.get('ConversationEvents').at(-1)[4] = '1';
+  app.post('yes', 42, 77);
+  assert.match(last(app), /kedaluwarsa/);
+  app.post('/settings payday 30', 42, 78);
+  app.context.withExpenseBook_(book => {
+    const proposal = app.context.paydayProposal_(31, '2026-11-28', []);
+    app.context.savePayday_(book, proposal, 'sheets-test', 'sheets', '2026-11-28');
+  });
+  app.post('yes', 42, 79);
+  assert.match(last(app), /Pengaturan atau periode berubah/);
+  assert.equal(app.book.get('PaydayHistory').length, 2);
 });
 
 test('a partial write stays pending and the same update can reconcile it', () => {

@@ -45,9 +45,13 @@ function ledgerTotal_(rows) {
   return total;
 }
 
-function reportReply_(period, ledger, filter) {
-  const rows = ledger.active.flatMap(batch => batch.rows)
+function ledgerRowsForPeriod_(period, ledger, filter) {
+  return ledger.active.flatMap(batch => batch.rows)
     .filter(row => row.date >= period[0] && row.date <= period[1] && (!filter || row.category === filter));
+}
+
+function reportReply_(period, ledger, filter) {
+  const rows = ledgerRowsForPeriod_(period, ledger, filter);
   const total = ledgerTotal_(rows);
   const categories = new Map();
   for (const row of rows) categories.set(row.category, (categories.get(row.category) || 0) + row.amount);

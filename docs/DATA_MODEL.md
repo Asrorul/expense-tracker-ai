@@ -11,6 +11,8 @@ food | Food & Beverage; transport | Transportation; housing | Housing & Utilitie
 Created on first undo. Headers: update_id, batch_id, reversed_at, transaction_count, total, status. Keys are text `undo-<Telegram update ID>`. A pending entry pins the target and reversal timestamp before writing batch metadata. A completed entry also records an empty undo (blank batch ID, zero total and count). Keep the journal with the ledger to preserve replay protection. Existing Transactions and Batches headers are unchanged.
 ## Settings
 key, value: schema_version=1, currency=IDR, timezone=Asia/Jakarta, language=adaptive, week_start=Monday. No secrets.
+
+v8.1 leaves any pre-existing Settings tab intact. `Reporting_Settings` is a derived owner interface. Authoritative payday changes are appended to `PaydayHistory` as operation_id, previous_day, new_day, confirmed_date, effective_date, updated_at, source. An empty history represents payday 25. The history is protected when created. Telegram proposals reuse ConversationEvents with payday_pending/payday_ready statuses.
 ## MessageLogs
 update_id (unique), status (processing/completed/failed), lease_until, batch_id, outcome, reply_text, reply_status, created_at, updated_at, error_code. Do not log raw API responses or secrets.
 ## PendingState

@@ -1,4 +1,6 @@
 # Acceptance test plan
+For payday history, custom ranges and dashboard modes, run the current automated suite and follow the [v8.1 live acceptance checklist](V8_1_REPORTING.md).
+
 Use dummy records, frozen Jakarta clock and mock model/storage failures. The checklist below includes roadmap scenarios. See [v7 release checks](V7_RELEASE.md) and run `npm test` for implemented coverage.
 
 | ID | Scenario | Expected |

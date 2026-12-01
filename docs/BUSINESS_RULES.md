@@ -1,4 +1,6 @@
 # Business rules
+v8.1 payday and custom reporting rules are described in [the reporting runbook](V8_1_REPORTING.md). Preferences never mutate transaction records.
+
 BR-01: Positive safe integer IDR amounts only. Reject zero, negatives, unsupported currencies, non-expense transactions. Never infer missing amounts.
 BR-02: Resolve relative dates using originating message date in Asia/Jakarta; preserve date across clarification. Reject future expenses. Ambiguous dates require clarification.
 BR-03: Recognize 25rb/25k/25 ribu/25.000 as 25000, 1,5 juta as 1500000. Do not silently guess ambiguous numeric formats. Explicit bare integer is IDR.

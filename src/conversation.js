@@ -106,8 +106,11 @@ function unsafeExpenseText_(text) {
 
 function conversationalReport_(message) {
   const text = message.text.toLowerCase();
-  if (!/\b(?:berapa|total|ringkasan|how much|how many|show|summary)\b/.test(text)
-    || !/\b(?:pengeluaran|habis|belanja|spend|spent|expenses?|makan|transportasi)\b/.test(text)) return null;
+  const recap = /\b(?:recap|rekap|ringkasan|summary)\b/.test(text);
+  const subject = /\b(?:pengeluaran(?:ku|mu|nya)?|habis|belanja|spend|spent|expenses?|makan|transportasi)\b/.test(text);
+  const salary = /\b(?:sejak gajian(?: terakhir)?|periode gajian (?:ini|sekarang|sebelumnya)|since payday|previous salary[- ]cycle)\b/.test(text)
+    || ((recap || subject) && /\bperiode (?:ini|sekarang)\b/.test(text));
+  if (!recap && !salary && !(subject && /\b(?:berapa|total|how much|how many|show|dari|sejak)\b/.test(text))) return null;
   const periodWords = [
     [/\b(hari ini|today)\b/, 'today'], [/\b(kemarin|yesterday)\b/, 'yesterday'],
     [/\b(minggu ini|this week)\b/, 'week'], [/\b(minggu lalu|last week)\b/, 'previous_week'],
@@ -121,7 +124,6 @@ function conversationalReport_(message) {
     if (!match[2] && month > today.slice(0, 7)) return 'Bulan yang dimaksud tahun berapa? Contoh: November 2026.';
     periods.push(month);
   }
-  if (periods.length !== 1) return 'Periode mana? Contoh: bulan ini, minggu lalu, atau Oktober 2026.';
   const aliases = {
     food: /\b(food|makan|minum|makanan)\b/, transport: /\b(transportasi|transport)\b/,
     shopping: /\b(belanja|shopping)\b/, housing: /\b(housing|kos)\b/,
@@ -134,6 +136,11 @@ function conversationalReport_(message) {
   if (categories.length > 1 || (categories.length === 0 && /\b(?:buat|untuk|kategori|on)\s+/.test(text))) {
     return 'Kategori mana? Contoh: makan, transportasi, atau belanja.';
   }
+  if (salary) return flexibleReport_(/sebelumnya|previous/.test(text) ? 'salary previous' : 'salary', message.date, categories[0]);
+  const range = typeof spokenRange_ === 'function' ? spokenRange_(text, jakartaDate_(message.date)) : null;
+  if (range) return range.length ? flexibleReport_(range.join(' '), message.date, categories[0])
+    : 'Rentang tanggal ambigu atau tidak valid. Contoh: /summary 2026-11-25 2026-12-05.';
+  if (periods.length !== 1) return 'Periode mana? Contoh: bulan ini, minggu lalu, atau Oktober 2026.';
   const period = reportPeriod_(periods[0], message.date);
   if (!period) return 'Periode tidak valid. Gunakan bulan dan tahun yang valid.';
   try {

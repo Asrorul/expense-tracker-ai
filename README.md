@@ -1,9 +1,11 @@
 # Expense Tracker AI
-v6 is the live baseline. The local v7 candidate adds conversational recording, clarification, reports, and confirmed undo. See the [v7 runbook](docs/V7_RELEASE.md) for the supported formats and release checks.
+v7 is the live Telegram baseline. The local v8 implementation adds a native Google Sheets dashboard. See the [v8 runbook](docs/V8_DASHBOARD.md) for setup and verification.
 
 Personal Telegram expense tracker: Indonesian/English/mixed input, adaptive replies, automatic save, IDR only, Asia/Jakarta, expenses only. Payment methods deferred. Target zero recurring cost within verified free quotas.
 
 ## Documents
+- [v8.1 payday, custom reports, and dashboard upgrade](docs/V8_1_REPORTING.md)
+- [v8 dashboard setup and verification](docs/V8_DASHBOARD.md)
 - [v7 release candidate](docs/V7_RELEASE.md)
 - [v6 release and rollback](docs/V6_RELEASE.md)
 - [Milestone 1 setup and live verification](docs/MILESTONE_1.md)
